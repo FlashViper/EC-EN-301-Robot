@@ -257,15 +257,7 @@ float getPinVoltage(int pin) {
 // Function to determine if a button is pushed or not
 ////////////////////////////////////////////////////////////////////
 bool isButtonPushed(int button_pin) {
-  //This function can be used to determine if a said button is pushed.
-  //Remember that when the voltage is 0, it's only close to zero.
-  //Hint: Call the getPinVoltage function and if that value is greater
-  // than the BUTTON_THRESHOLD variable toward the top of the file, return true.
-  if (/*Add code to determine if the voltage on the pin is high or low*/){
-    return true;
-  } else {
-    return false;
-  }
+  return (getPinVoltage(button_pin) >= BUTTON_THRESHOLD);
 }
 
 
@@ -278,7 +270,7 @@ bool isCollision() {
   //In lab 6 you will add a sonar sensor to detect collision and
   // the code for the sonar sensor will go in this function.
   // Until then we will use a button to model the sensor.
-  if (/*Add code to detect if the collision button was pressed*/) {
+  if (isButtonPushed(BUTTON_3)) {
     return true;
   } else {
     return false;
@@ -309,31 +301,34 @@ void RobotPlanning(void) {
 // State machine for detecting collisions, and stopping the robot
 // if necessary.
 ////////////////////////////////////////////////////////////////////
+#define COLLISION_STATE_OBSTACLE 0
+#define COLLISION_STATE_FREE_PATH 1
+
 void fsmCollisionDetection() {
-  static int collisionDetectionState = 0;
+  static int collisionDetectionState = COLLISION_STATE_OBSTACLE;
   //Serial.print(collisionDetectionState); Serial.print("\t"); //uncomment for debugging
   
   switch (collisionDetectionState) {
-    case 0: //collision detected
+    case COLLISION_STATE_OBSTACLE: //collision detected
       //There is an obstacle, stop the robot
       ActionCollision = COLLISION_ON; // Sets the action to turn on the collision LED
       /* Add code in milestone 2 to stop the robot's wheels - Hint: ActionRobotDrive = ________ */
       
       
       //State transition logic
-      if ( SensedCollision == DETECTION_NO) {
-        collisionDetectionState = 1; //if no collision, go to no collision state
+      if (SensedCollision == DETECTION_NO) {
+        collisionDetectionState = COLLISION_STATE_FREE_PATH; //if no collision, go to no collision state
       }
       break;
     
-    case 1: //no collision
+    case COLLISION_STATE_FREE_PATH: //no collision
       //There is no obstacle, drive the robot
       ActionCollision = COLLISION_OFF; // Sets action to turn off the collision LED
 
       fsmSteerRobot(); // Milestone 2
       
       //State transition logic
-      if ( /*Add code to determine when you need to go back to state 0*/ ) {
+      if (isCollision()) {
         collisionDetectionState = 0; //if collision, go to collision state
       }
       break;
@@ -505,11 +500,11 @@ void MoveServo() {
 // Function to turn LED on
 void doTurnLedOn(int led_pin)
 {
-  /* Use knowledge from lab 1 to set the led_pin to turn the LED on */
+  digitalWrite(led_pin, HIGH);
 }
 
 // Function to turn LED off
 void doTurnLedOff(int led_pin)
 {
-  /* Use knowledge from lab 1 to set the led_pin to turn the LED off */
+    digitalWrite(led_pin, LOW);
 }
